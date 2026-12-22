@@ -298,14 +298,12 @@ while IFS= read -r id; do
 done < <("${live_compose_cmd[@]}" ps -a -q)
 
 previous_sha="absent"
-if live_sha="$("${live_compose_cmd[@]}" exec -T site node -e 'fetch("http://127.0.0.1:3000/version.json").then(async (response) => { if (!response.ok) process.exit(1); const body = await response.json(); process.stdout.write(body.sha || ""); }).catch(() => process.exit(1))')"; then
-  if is_sha "$live_sha"; then
-    previous_sha="$live_sha"
-  fi
-fi
-if ! is_sha "$previous_sha"; then
-  echo "rejected: could not read a SHA from the live /version.json. Stop before taking the stack down." >&2
+if ! live_sha="$("${live_compose_cmd[@]}" exec -T site node -e 'fetch("http://127.0.0.1:3000/version.json").then(async (response) => { if (!response.ok) process.exit(1); const body = await response.json(); process.stdout.write(typeof body.sha === "string" ? body.sha : ""); }).catch(() => process.exit(1))')"; then
+  echo "rejected: live /version.json did not return HTTP 200. Stop before taking the stack down." >&2
   exit 1
+fi
+if is_sha "$live_sha"; then
+  previous_sha="$live_sha"
 fi
 printf '%s\n' "$previous_sha" >"${record_dir}/version.sha"
 echo "Recorded image ids in ${record_dir} and live SHA ${previous_sha}."
@@ -337,7 +335,11 @@ migration_failed() {
 if ! "${compose[@]}" up -d --no-build; then
   migration_failed "Migration failed during up."
 fi
-if ! wait_for_version "$previous_sha"; then
+if is_sha "$previous_sha"; then
+  if ! wait_for_version "$previous_sha"; then
+    migration_failed "Health check failed."
+  fi
+elif ! wait_for_version_http || ! image_ids_match "$record_dir"; then
   migration_failed "Health check failed."
 fi
 

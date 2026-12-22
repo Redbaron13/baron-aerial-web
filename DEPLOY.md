@@ -135,7 +135,7 @@ deploy ALL=(root) NOPASSWD: /opt/bam/deploy-root.sh [0-9a-f][0-9a-f][0-9a-f][0-9
 
 The compose command is `docker compose -p "$BAM_COMPOSE_PROJECT"`. Before it changes containers, the script aborts unless `BAM_STACK_MANAGER=compose`. It also aborts if that project, or the `baronaerial-site` / `baronaerial-outbox` containers, carry Portainer labels (`io.portainer.*`). Leave compose as the default. If Portainer manages the stack, set the manager only after moving the stack to plain compose, or use a Portainer stack webhook instead. This repository does not call a Portainer webhook.
 
-Before the first deploy, copy the live layout, including `compose.production.yml`, to `/opt/bam/releases/current/src/`. The deploy aborts if `releases/current/src/compose.production.yml` is missing. Create the mirror with `git clone --mirror git@github.com:Redbaron13/baronaerialsite1-2pub.git /opt/bam/mirror.git`, owned by root.
+Before the first deploy, copy the live layout, including `compose.production.yml`, to `/opt/bam/releases/current/src/`. The deploy aborts if `releases/current/src/compose.production.yml` is missing. Create the mirror with `git clone --mirror git@github.com:Redbaron13/baron-aerial-web.git /opt/bam/mirror.git`, owned by root.
 
 Automatic deploy also refuses to run until `/opt/bam/releases/current/migrated-from-portainer` exists. The live `bamstack` containers do not carry `io.portainer.*` labels. The label guard in `deploy-root.sh` stays as it is.
 
@@ -155,7 +155,7 @@ Order:
 2. Write `/opt/bam/deploy.conf` with `BAM_COMPOSE_PROJECT=bamstack` and `BAM_STACK_MANAGER=compose`.
 3. Put the Portainer stack variables in `/opt/bam/secrets/app.env` as root, mode `0600`.
 4. Run `sudo /opt/bam/migrate-from-portainer.sh` and read both diffs. The first is the compose file. The second is `docker compose config` for the Portainer file, using `stack.env`, against `docker compose config` for the seeded tree, using `app.env`. Environment values are redacted in the printed config diff. Re-run with `--yes` only after those diffs are acceptable. Add `--portainer-stopped` only after the stack is stopped in the Portainer UI. The default live path is `/data/compose/8/compose.production.yml`, and its env file is the sibling `stack.env`.
-5. Check `/version.json` on the site. It should still report the SHA recorded before the cutover, because the migration starts the existing images with `--no-build`.
+5. Check `/version.json` on the site. The migration starts the existing images with `--no-build`. If the live file had a 40-hex `sha`, it should still report that SHA. If the live file returned HTTP 200 with no 40-hex `sha`, the script records `absent` and the health check requires HTTP 200 plus the recorded container image ids.
 6. Only then let the first automatic deploy run.
 
 There is a short period when the site is down: after the stack is stopped in Portainer and before `docker compose up -d --no-build` finishes.

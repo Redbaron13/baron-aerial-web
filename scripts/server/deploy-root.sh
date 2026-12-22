@@ -93,6 +93,48 @@ wait_for_version() {
   return 1
 }
 
+wait_for_version_http() {
+  local deadline delay
+  deadline=$((SECONDS + 120))
+  delay=2
+  while [[ "$SECONDS" -lt "$deadline" ]]; do
+    if "${compose[@]}" exec -T site node -e 'fetch("http://127.0.0.1:3000/version.json").then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))'; then
+      return 0
+    fi
+    sleep "$delay"
+    if [[ "$delay" -lt 20 ]]; then
+      delay=$((delay * 2))
+    fi
+  done
+  return 1
+}
+
+image_ids_match() {
+  local record_dir="$1"
+  local id service image_id
+  local site_recorded outbox_recorded site_live="absent" outbox_live="absent"
+  site_recorded="$(tr -d '[:space:]' <"${record_dir}/site.image-id")"
+  outbox_recorded="$(tr -d '[:space:]' <"${record_dir}/outbox.image-id")"
+  if [[ "$site_recorded" == "absent" && "$outbox_recorded" == "absent" ]]; then
+    return 1
+  fi
+  while IFS= read -r id; do
+    [[ -z "$id" ]] && continue
+    service="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$id")"
+    image_id="$(docker inspect --format '{{.Image}}' "$id")"
+    case "$service" in
+      site) site_live="$image_id" ;;
+      brief-outbox) outbox_live="$image_id" ;;
+    esac
+  done < <("${compose[@]}" ps -a -q)
+  if [[ "$site_recorded" != "absent" && "$site_live" != "$site_recorded" ]]; then
+    return 1
+  fi
+  if [[ "$outbox_recorded" != "absent" && "$outbox_live" != "$outbox_recorded" ]]; then
+    return 1
+  fi
+}
+
 if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
   return 0
 fi
@@ -108,7 +150,7 @@ env_file="/opt/bam/secrets/app.env"
 conf="/opt/bam/deploy.conf"
 releases="/opt/bam/releases"
 lock_dir="/opt/bam/lock"
-remote="git@github.com:Redbaron13/baronaerialsite1-2pub.git"
+remote="git@github.com:Redbaron13/baron-aerial-web.git"
 site_image="baronaerial-site:latest"
 outbox_image="baronaerial-outbox:latest"
 current_src="${releases}/current/src"
@@ -171,28 +213,7 @@ abort_if_portainer() {
 }
 
 running_ids_match() {
-  local id service image_id
-  local site_recorded outbox_recorded site_live="absent" outbox_live="absent"
-  site_recorded="$(tr -d '[:space:]' <"${run_dir}/site.image-id")"
-  outbox_recorded="$(tr -d '[:space:]' <"${run_dir}/outbox.image-id")"
-  if [[ "$site_recorded" == "absent" && "$outbox_recorded" == "absent" ]]; then
-    return 1
-  fi
-  while IFS= read -r id; do
-    [[ -z "$id" ]] && continue
-    service="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$id")"
-    image_id="$(docker inspect --format '{{.Image}}' "$id")"
-    case "$service" in
-      site) site_live="$image_id" ;;
-      brief-outbox) outbox_live="$image_id" ;;
-    esac
-  done < <("${compose[@]}" ps -a -q)
-  if [[ "$site_recorded" != "absent" && "$site_live" != "$site_recorded" ]]; then
-    return 1
-  fi
-  if [[ "$outbox_recorded" != "absent" && "$outbox_live" != "$outbox_recorded" ]]; then
-    return 1
-  fi
+  image_ids_match "$run_dir"
 }
 
 abort_if_portainer

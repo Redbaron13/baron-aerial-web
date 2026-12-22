@@ -179,6 +179,15 @@ test("migration checks relative paths and redacts rendered env values", () => {
   assert.match(docs, /io\.portainer\.\*/);
 });
 
+test("deploy scripts and DEPLOY.md use the renamed repository", () => {
+  const rootText = readFileSync(rootScript, "utf8");
+  const docs = readFileSync(join(root, "DEPLOY.md"), "utf8");
+  assert.match(rootText, /git@github\.com:Redbaron13\/baron-aerial-web\.git/);
+  assert.match(docs, /git@github\.com:Redbaron13\/baron-aerial-web\.git/);
+  assert.equal(rootText.includes("baronaerialsite1-2pub"), false);
+  assert.equal(docs.includes("baronaerialsite1-2pub"), false);
+});
+
 test("the mirror fetch updates refs/heads/main and does not use require_exact_tip", () => {
   const text = readFileSync(rootScript, "utf8");
   assert.match(text, /fetch --prune origin "\+refs\/heads\/main:refs\/heads\/main"/);
