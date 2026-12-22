@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        BUILD_SHA: ${BUILD_SHA:-}
     image: baronaerial-site:latest
     pull_policy: never
     restart: unless-stopped

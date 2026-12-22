@@ -9,6 +9,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 
 COPY . .
+ARG BUILD_SHA=
+ENV BUILD_SHA=$BUILD_SHA
 RUN npm run build:docker
 
 # Explicit administrative jobs; never run migrations while building previews.

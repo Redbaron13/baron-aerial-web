@@ -70,7 +70,163 @@ docker run --rm --env-file /secure/bam-server.env baronaerial-operations node sc
 docker run --rm --env-file /secure/bam-server.env baronaerial-operations node scripts/deliver-mission-briefs.mjs
 ```
 
-If PostgreSQL is on a private Docker network, attach the operations container to that network as well. Keep the public server port behind your reverse proxy. Configure staging first; record the existing domain upstream and TLS settings before any owner-approved domain change. No DNS changes or public deployment are part of this PR.
+If PostgreSQL is on a private Docker network, attach the operations container to that network as well. Keep the public server port behind your reverse proxy. Configure staging first; record the existing domain upstream and TLS settings before any owner-approved domain change. This repository does not change DNS.
+
+## Production auto-deploy
+
+A push to `main` runs Website CI. After that workflow succeeds, `.github/workflows/deploy.yml` may deploy that commit. The deploy job runs only for a successful `push` to `refs/heads/main`. It uses the GitHub Environment `production`, with concurrency group `production-deploy` and `cancel-in-progress: false`. Pull requests do not deploy. The workflow does not use `pull_request_target`.
+
+Application settings (`DATABASE_URL`, `RESEND_API_KEY`, `MISSION_BRIEF_FROM`, `MISSION_BRIEF_TO`, `MISSION_BRIEF_RATE_SECRET`, `MISSION_BRIEF_TRUST_PROXY`, and `PROXY_NETWORK`) stay in the server env file. They are never GitHub secrets.
+
+If any required production environment secret is missing, the deploy workflow fails. It does not skip. Website CI has already finished on its own.
+
+### Production environment secrets
+
+Create a GitHub Environment named `production`. Restrict its deployment branches to `main` only. Store these as environment secrets, not repository secrets:
+
+| Secret | Use |
+| --- | --- |
+| `HETZNER_SSH_HOST` | Server tailnet name. Not a public address. |
+| `HETZNER_SSH_USER` | Deploy user. Not root, and not a member of `sudo` or `docker`. |
+| `HETZNER_SSH_KEY` | Private key that matches the forced-command `authorized_keys` line. |
+| `HETZNER_SSH_KNOWN_HOSTS` | SHA256 fingerprint of the server host key, passed to the SSH action as `fingerprint`. |
+| `TS_OAUTH_CLIENT_ID` | Tailscale OAuth client id for ephemeral `tag:ci` nodes. |
+| `TS_OAUTH_SECRET` | Tailscale OAuth client secret. |
+
+The runner joins the tailnet with `tailscale/github-action` as an ephemeral node tagged `tag:ci`, then opens SSH to `HETZNER_SSH_HOST`. The remote command is only the 40-character commit SHA. `authorized_keys` forces `/opt/bam/deploy.sh`, which reads that SHA from `$SSH_ORIGINAL_COMMAND`.
+
+Example, with the public key replaced before use:
+
+```
+restrict,from="100.64.0.0/10",command="/opt/bam/deploy.sh" ssh-ed25519 REPLACE_WITH_PUBLIC_KEY github-actions-deploy
+```
+
+### Server layout
+
+Rex installs the reference scripts from `scripts/server/` and keeps them root-owned.
+
+| Path | Owner | Mode | Role |
+| --- | --- | --- | --- |
+| `/opt/bam` | `root:root` | `0755` | Deploy root. |
+| `/opt/bam/deploy.sh` | `root:root` | `0755` | Forced command. Checks that `$SSH_ORIGINAL_COMMAND` is a 40-character lowercase hex SHA, then runs `sudo /opt/bam/deploy-root.sh`. It does not run git. |
+| `/opt/bam/deploy-root.sh` | `root:root` | `0750` | The only privileged step. Takes the lock, fetches `origin/main` in the root-owned mirror, archives that commit, builds from the archive, and rolls back with the previous source tree. |
+| `/opt/bam/mirror.git` | `root:root` | `0750` | Bare mirror (`git clone --mirror`). The deploy user cannot write its refs. |
+| `/opt/bam/deploy.conf` | `root:root` | `0640` or `0600` | Regular file, not a symlink. Sets `BAM_COMPOSE_PROJECT` and `BAM_STACK_MANAGER=compose`. Parsed with `sed`. Deploy fails if it is missing, wrongly owned, or has a repeated key. |
+| `/opt/bam/lock` | `root:root` | `0700` | Lock directory. `deploy.lock` is created here by root. |
+| `/opt/bam/releases` | `root:root` | `0700` | Timestamped release directories. Each keeps the archived source, image ids, and the compose file that was live before that run. The last five are kept. |
+| `/opt/bam/releases/current/src` | `root:root` | `0750` | Full source of the running release, including `compose.production.yml`. Rex seeds this directory from the live layout before the first deploy. Deploy aborts if `compose.production.yml` is missing. |
+| `/opt/bam/github_deploy_key` | `root:root` | `0600` | Read-only GitHub deploy key. Only root uses it. |
+| `/opt/bam/github_known_hosts` | `root:root` | `0600` | GitHub's verified SSH host keys. Root uses this file with `StrictHostKeyChecking=yes`. |
+| `/opt/bam/secrets` | `root:bam-app` | `0750` | App secrets. The deploy user is not in `bam-app`. |
+| `/opt/bam/secrets/app.env` | `root:root` | `0600` | Variables Portainer used to inject from `stack.env`. Compose receives them with `--env-file`. The file is not printed. The migration refuses unless it is root-owned, mode `0600`, and readable. |
+| `/etc/sudoers.d/bam-deploy` | `root:root` | `0440` | One sudoers rule. |
+
+The deploy user is not in `sudo` or `docker`. Membership in `docker` is root-equivalent. The site container runs as `bam-app`, a different account from `deploy`.
+
+Sudo resets the environment for this command and does not accept caller environment variables. The command itself still allows only a 40-character lowercase hex argument:
+
+```
+Defaults!/opt/bam/deploy-root.sh env_reset
+Defaults!/opt/bam/deploy-root.sh !setenv
+deploy ALL=(root) NOPASSWD: /opt/bam/deploy-root.sh [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]
+```
+
+`deploy.sh` does not fetch or check out a repository. `deploy-root.sh` holds `/opt/bam/lock/deploy.lock` and fetches `main` into `/opt/bam/mirror.git`. The tip and ancestor checks use that mirror, not a checkout the deploy user can write. Root then archives the commit into `/opt/bam/releases/<timestamp>/src` and runs compose with `--project-directory` pointed at that directory. The compose project name and stack manager come from `/opt/bam/deploy.conf`. `BAM_STACK_MANAGER` must be `compose`. The project name must match `^[a-z0-9][a-z0-9_-]{0,62}$`. Deploy fails if `/opt/bam/secrets/app.env` is missing or unreadable, so compose does not fall back to the embedded database.
+
+The compose command is `docker compose -p "$BAM_COMPOSE_PROJECT"`. Before it changes containers, the script aborts unless `BAM_STACK_MANAGER=compose`. It also aborts if that project, or the `baronaerial-site` / `baronaerial-outbox` containers, carry Portainer labels (`io.portainer.*`). Leave compose as the default. If Portainer manages the stack, set the manager only after moving the stack to plain compose, or use a Portainer stack webhook instead. This repository does not call a Portainer webhook.
+
+Before the first deploy, copy the live layout, including `compose.production.yml`, to `/opt/bam/releases/current/src/`. The deploy aborts if `releases/current/src/compose.production.yml` is missing. Create the mirror with `git clone --mirror git@github.com:Redbaron13/baron-aerial-web.git /opt/bam/mirror.git`, owned by root.
+
+Automatic deploy also refuses to run until `/opt/bam/releases/current/migrated-from-portainer` exists. The live `bamstack` containers do not carry `io.portainer.*` labels. The label guard in `deploy-root.sh` stays as it is.
+
+### One-time migration from Portainer
+
+The move off Portainer is not approved yet. `scripts/server/migrate-from-portainer.sh` is ready for when it is. Do not run it before that approval.
+
+The live stack is Portainer-managed. Its project name is `bamstack`, and its compose file is `/data/compose/8/compose.production.yml`. Portainer injects variables from `/data/compose/8/stack.env`. In the new layout those variables live in `/opt/bam/secrets/app.env`, which must be root-owned and mode `0600`. Volumes are tied to the project name, so `BAM_COMPOSE_PROJECT` stays `bamstack`.
+
+Rex installs the script at `/opt/bam/migrate-from-portainer.sh` and runs it once, as root, by hand. The deploy workflow never calls it. It uses the same deploy lock, the same `deploy.conf` checks, and the same health check as `deploy-root.sh`. It passes `--env-file` the same way `deploy-root.sh` does. It does not call the Portainer API, and it never prints `app.env` or `stack.env`.
+
+Relative paths in the seeded compose file have to resolve from `/opt/bam/releases/current/src`. That includes a build `context`, a bind-mount source, and an `env_file` path. The script refuses when one of those paths is missing, or when it resolves outside that directory. A named volume is not a bind mount and is left alone. Copy the files those relative paths name into the seeded tree before running the script. `context: .` is the seeded directory itself.
+
+Order:
+
+1. Seed `/opt/bam/releases/current/src` from the live layout, including `compose.production.yml` and every relative path it uses.
+2. Write `/opt/bam/deploy.conf` with `BAM_COMPOSE_PROJECT=bamstack` and `BAM_STACK_MANAGER=compose`.
+3. Put the Portainer stack variables in `/opt/bam/secrets/app.env` as root, mode `0600`.
+4. Run `sudo /opt/bam/migrate-from-portainer.sh` and read both diffs. The first is the compose file. The second is `docker compose config` for the Portainer file, using `stack.env`, against `docker compose config` for the seeded tree, using `app.env`. Environment values are redacted in the printed config diff. Re-run with `--yes` only after those diffs are acceptable. Add `--portainer-stopped` only after the stack is stopped in the Portainer UI. The default live path is `/data/compose/8/compose.production.yml`, and its env file is the sibling `stack.env`.
+5. Check `/version.json` on the site. The migration starts the existing images with `--no-build`. If the live file had a 40-hex `sha`, it should still report that SHA. If the live file returned HTTP 200 with no 40-hex `sha`, the script records `absent` and the health check requires HTTP 200 plus the recorded container image ids.
+6. Only then let the first automatic deploy run.
+
+There is a short period when the site is down: after the stack is stopped in Portainer and before `docker compose up -d --no-build` finishes.
+
+Never press **Delete stack** in Portainer. That runs `compose down` and takes the site offline.
+
+If `up` or the health check fails, the script runs `docker compose -p bamstack --project-directory /opt/bam/releases/current/src --env-file /opt/bam/secrets/app.env -f /opt/bam/releases/current/src/compose.production.yml down` without `-v`. It does not use `remove-volumes`. Volumes stay. Then start the `bamstack` stack again in Portainer. Do not delete it, and do not retry the down command with `-v`, `--volumes`, or `remove-volumes`.
+
+Portainer stays installed as a viewer, reachable only over the tailnet. It no longer manages this stack after a completed migration.
+
+### Rollback
+
+Before building, the privileged script asks `docker compose ps -a -q` for the containers, including a stopped outbox, and records `docker inspect` `.Image` for the site and outbox services. It also tags those images `baronaerial-site:rel-<stamp>` and `baronaerial-outbox:rel-<stamp>` so a later prune of old release directories does not delete the rollback targets. It stores the live `/version.json` SHA when that file has one, otherwise the SHA in `/opt/bam/releases/current/deployed.sha`. The last five release directories are kept. There is no `:previous` tag.
+
+Each run copies `releases/current/src` to `releases/<timestamp>/prev-src` before it builds. If build, startup, or the new `/version.json` check fails, it tags the recorded image ids back onto both image names and starts the previous tree with `--project-directory releases/<timestamp>/prev-src -f releases/<timestamp>/prev-src/compose.production.yml --no-build`. The health check always receives a SHA. After rollback it must report the previous SHA. If no previous SHA was recorded, the running container image ids must equal the recorded ids. Either mismatch prints `rollback health: failed` and the script exits nonzero. A successful rollback prints `rollback health: ok`.
+
+On success, `releases/current/src` is replaced with the new source, and `releases/current/release-dir` records that stamp. Pruning runs only after that write. It never deletes `releases/current`, the stamp named in `release-dir`, or the run that just succeeded. Failed runs therefore cannot push the last good release out of the five kept directories.
+
+The health check waits up to 120 seconds, with the delay doubling until it reaches 20 seconds. That is longer than the container start period of 20 seconds. Success requires `/version.json` to report the deployed SHA.
+
+To roll back by hand, use the newest directory under `/opt/bam/releases` that contains image ids and `compose.production.yml`:
+
+```sh
+sudo docker tag "$(cat /opt/bam/releases/RUN/site.image-id)" baronaerial-site:latest
+sudo docker tag "$(cat /opt/bam/releases/RUN/outbox.image-id)" baronaerial-outbox:latest
+sudo docker compose -p "$(sed -n 's/^BAM_COMPOSE_PROJECT=\(.*\)$/\1/p' /opt/bam/deploy.conf)" --project-directory /opt/bam/releases/RUN/prev-src --env-file /opt/bam/secrets/app.env -f /opt/bam/releases/RUN/prev-src/compose.production.yml up -d --no-build
+```
+
+### Keys and branch protection
+
+Protect `main`: require the Website CI status check, and block force pushes.
+
+Use a new single-purpose SSH key for GitHub Actions. Put the private key only in the `HETZNER_SSH_KEY` production environment secret, put the public key in the forced-command `authorized_keys` line, and delete the local private-key copy after Kevin has stored it in GitHub.
+
+Use a second new key as a read-only GitHub deploy key for `/opt/bam/github_deploy_key`. Add the public key to the repository as a read-only deploy key. Delete the copy on the machine where the key was generated after the server and GitHub each have their half. Put GitHub's verified host keys in root-owned `/opt/bam/github_known_hosts` (mode `0600`) after checking the fingerprint on GitHub's published fingerprint page. The fetch uses that file with `StrictHostKeyChecking=yes`. Do not put those keys in the deploy user's `known_hosts`, and do not copy a host key out of this document.
+
+### Tailscale policy
+
+**Needs review before use.** Do not apply this snippet until an admin has compared it with the live policy and removed any wider rule.
+
+Remove the default allow-all rule. No `*` rule and no `autogroup:member` rule may reach `tag:ci` or come from it. There is exactly one grant: `tag:ci` to `tag:hetzner` on `tcp:22`. `tag:hetzner` has no outbound grant to the NAS or to the owner's devices. `tagOwners` for `tag:ci` is `autogroup:admin` only.
+
+The OAuth client may mint auth keys only for `tag:ci`, and only for ephemeral nodes. Store its secret as the production environment secret `TS_OAUTH_SECRET`, not as a repository secret. Tailscale SSH is off for `tag:ci`. The forced-command key on regular `sshd` is the only way in. After this path is verified, close public port 22.
+
+```json
+{
+  "tagOwners": {
+    "tag:ci": ["autogroup:admin"]
+  },
+  "grants": [
+    {
+      "src": ["tag:ci"],
+      "dst": ["tag:hetzner"],
+      "ip": ["tcp:22"]
+    }
+  ]
+}
+```
+
+Checklist before the first production deploy:
+
+- [ ] The default allow-all rule is gone.
+- [ ] No grant uses `*` or `autogroup:member` as a source or destination that includes `tag:ci`.
+- [ ] The only grant is `src: tag:ci`, `dst: tag:hetzner`, `ip: tcp:22`.
+- [ ] `tag:hetzner` has no outbound grant to the NAS or the owner's devices.
+- [ ] `tagOwners` for `tag:ci` is `autogroup:admin` only.
+- [ ] The OAuth client is limited to ephemeral `tag:ci` auth keys, and its secret is only `TS_OAUTH_SECRET` on the production environment.
+- [ ] Tailscale SSH is off for `tag:ci`.
+- [ ] The server host is tagged `tag:hetzner`, and public port 22 is closed after the tailnet path works.
+- [ ] The GitHub Environment `production` allows deployments from `main` only.
+- [ ] `main` requires Website CI and rejects force pushes.
 
 ## Media and FAA source updates
 

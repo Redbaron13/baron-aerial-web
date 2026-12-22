@@ -36,12 +36,20 @@ function srcHash(root) {
   return h.digest("hex");
 }
 
+function commitSha(value) {
+  return typeof value === "string" && /^[0-9a-f]{40}$/.test(value) ? value : undefined;
+}
+
 export function buildInfo(root = process.cwd()) {
   const env = process.env;
   const sha =
-    env.BUILD_SHA || env.GITHUB_SHA || env.WORKERS_CI_COMMIT_SHA || env.VERCEL_GIT_COMMIT_SHA || gitSha(root);
+    commitSha(env.BUILD_SHA) ||
+    commitSha(env.GITHUB_SHA) ||
+    commitSha(env.WORKERS_CI_COMMIT_SHA) ||
+    commitSha(env.VERCEL_GIT_COMMIT_SHA) ||
+    commitSha(gitSha(root));
   return {
-    sha: sha ? sha.slice(0, 40) : null,
+    sha: sha ?? null,
     short: sha ? sha.slice(0, 7) : `src-${srcHash(root).slice(0, 7)}`,
     number: env.BUILD_NUMBER || env.GITHUB_RUN_NUMBER || null,
     date: new Date().toISOString(),
