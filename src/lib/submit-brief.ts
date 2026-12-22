@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { guardOutbound } from "../../scripts/staging-policy.mjs";
 
 const missionBriefSchema = z.object({
   gotcha: z.string().max(200).optional(),
@@ -56,6 +57,14 @@ export class SubmissionRateLimiter {
   }
 }
 
+export function completeBriefIntake(
+  env: NodeJS.ProcessEnv = process.env,
+  log: { info: (message: string) => void } = console,
+) {
+  guardOutbound("mission-brief", env, log);
+  return { ok: true as const };
+}
+
 export const submitBrief = createServerFn({ method: "POST" })
   .validator(submissionSchema)
   .handler(async ({ data }) => {
@@ -78,7 +87,8 @@ export const submitBrief = createServerFn({ method: "POST" })
             "Your earlier brief was already saved. These edits have not been sent. Review your changes and send again to create an updated brief.",
         };
       // A durable outbox owns delivery. Request success never depends on email availability.
-      return { ok: true as const };
+      // Staging and Vercel skip that delivery and still report success.
+      return completeBriefIntake();
     } catch (error) {
       if (error instanceof z.ZodError)
         return {

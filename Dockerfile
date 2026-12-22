@@ -17,7 +17,7 @@ RUN npm run build:docker
 FROM node:22-alpine AS operations
 WORKDIR /app
 RUN npm init -y && npm install --omit=dev pg@8.16.3
-COPY scripts/migrate.mjs scripts/migration-plan.mjs scripts/deliver-mission-briefs.mjs ./scripts/
+COPY scripts/migrate.mjs scripts/migration-plan.mjs scripts/deliver-mission-briefs.mjs scripts/staging-policy.mjs ./scripts/
 COPY migrations ./migrations
 CMD ["node", "scripts/deliver-mission-briefs.mjs"]
 

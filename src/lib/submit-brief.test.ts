@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
+  completeBriefIntake,
   parseMissionBriefSubmission,
   SubmissionRateLimiter,
 } from "./submit-brief.ts";
@@ -45,6 +47,40 @@ describe("parseMissionBriefSubmission", () => {
     assert.equal(brief?.timing, "");
     assert.deepEqual(brief?.deliverables, []);
     assert.equal(brief?.mission, "real-estate");
+  });
+});
+
+describe("completeBriefIntake", () => {
+  it("returns success and logs a redacted line when outbound delivery is disabled", () => {
+    const lines: string[] = [];
+    const result = completeBriefIntake(
+      {
+        STAGING_DISABLE_OUTBOUND: "1",
+        RESEND_API_KEY: "super-secret-value",
+        DATABASE_URL: "postgresql://person@example.com:super-secret-value@db.example/bam",
+      },
+      { info: (message) => lines.push(message) },
+    );
+    assert.deepEqual(result, { ok: true });
+    assert.deepEqual(lines, ["[mission-brief] outbound disabled"]);
+    assert.equal(lines.join("\n").includes("super-secret-value"), false);
+    assert.equal(lines.join("\n").includes("person@example.com"), false);
+  });
+
+  it("returns success without an outbound log on the Hetzner path", () => {
+    const lines: string[] = [];
+    const result = completeBriefIntake(
+      { DEPLOY_TARGET: "docker" },
+      { info: (message) => lines.push(message) },
+    );
+    assert.deepEqual(result, { ok: true });
+    assert.deepEqual(lines, []);
+  });
+
+  it("keeps the contact handler on the outbound guard and off provider APIs", () => {
+    const source = readFileSync(new URL("./submit-brief.ts", import.meta.url), "utf8");
+    assert.match(source, /return completeBriefIntake\(\)/);
+    assert.equal(/api\.resend\.com|hubapi|api\.hubspot\.com/i.test(source), false);
   });
 });
 

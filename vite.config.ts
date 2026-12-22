@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
@@ -11,6 +11,11 @@ import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
 // @ts-expect-error JS helper alongside the TS vite config
 import { buildInfo } from "./scripts/build-info.mjs";
+import {
+  bakeDiscouragedIndexing,
+  DISCOURAGED_ROBOTS,
+  nitroBuildOptions,
+} from "./scripts/staging-policy.mjs";
 
 const BUILD_INFO = buildInfo();
 
@@ -184,18 +189,29 @@ export default defineConfig(({ command, isPreview }) => ({
     tanstackStart(),
     ...(command === "build" || isPreview
       ? [
-          nitro({
-            preset:
-              process.env.DEPLOY_TARGET === "docker"
-                ? "node-server"
-                : process.env.DEPLOY_TARGET === "cloudflare"
-                  ? "cloudflare-module"
-                  : "vercel",
-            ...(process.env.DEPLOY_TARGET === "cloudflare"
-              ? { cloudflare: { deployConfig: true, nodeCompat: true } }
-              : {}),
-            serverDir: "./server",
-          }),
+          nitro(nitroBuildOptions(process.env)),
+          {
+            name: "bam:staging-robots",
+            apply: "build",
+            nitro: {
+              setup(built) {
+                built.hooks.hook("compiled", () => {
+                  if (!bakeDiscouragedIndexing(process.env)) return;
+                  const dir = built.options.output.publicDir;
+                  mkdirSync(dir, { recursive: true });
+                  writeFileSync(join(dir, "robots.txt"), DISCOURAGED_ROBOTS);
+                });
+              },
+            },
+            closeBundle() {
+              if (!bakeDiscouragedIndexing(process.env)) return;
+              for (const rel of [".output/public/robots.txt", ".vercel/output/static/robots.txt"]) {
+                const file = join(process.cwd(), rel);
+                if (!existsSync(file)) continue;
+                writeFileSync(file, DISCOURAGED_ROBOTS);
+              }
+            },
+          },
         ]
       : []),
     viteReact(),
