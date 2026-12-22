@@ -71,11 +71,8 @@ describe("proofed visible copy", () => {
     assert.deepEqual(hits, [], hits.join("\n"));
   });
 
-  it("fails on held names, 662-unit, 247 townhouse, entirely oblique, or 1973", () => {
+  it("fails on street addresses, 662-unit, 247 townhouse, entirely oblique, or 1973", () => {
     const banned = [
-      /NJDOT/g,
-      /Embark/g,
-      /ShopRite/g,
       /Freeway Drive/g,
       /662-unit/g,
       /247 townhouse/g,

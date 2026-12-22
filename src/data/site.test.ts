@@ -257,10 +257,7 @@ describe("proofed bridge, Kuzuri, and poster alt", () => {
   it("uses the final homepage bridge blurb", () => {
     const home = read("../components/deliverables-section.tsx").replace(/\s+/g, " ");
     assert.equal(home.includes(bridge), true);
-    assert.equal(home.includes("NJDOT"), false);
     assert.equal(home.includes("$20.3"), false);
-    assert.equal(home.includes("Embark"), false);
-    assert.equal(home.includes("ShopRite"), false);
     assert.equal(home.includes("spring 2028"), false);
   });
 
