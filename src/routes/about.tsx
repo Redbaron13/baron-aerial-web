@@ -6,6 +6,7 @@ import { CtaBand } from "@/components/cta-band";
 import { PageHero, PageShell } from "@/components/page-shell";
 import { TrademarkText } from "@/components/trademark";
 import { TiltCard } from "@/components/tilt-card";
+import { aboutBannerSlot } from "@/content/site-slots";
 import { brand, process } from "@/data/site";
 
 export const Route = createFileRoute("/about")({
@@ -62,6 +63,7 @@ function AboutPage() {
         </div>
         <TiltCard max={5}>
           <MediaImage
+            slot={aboutBannerSlot()}
             src="/media/about-panorama.webp"
             alt="Coastal aerial with marina slips, a pier, and high-rises"
             className="media-frame min-h-[22rem] w-full rounded-lg object-cover md:min-h-[32rem]"

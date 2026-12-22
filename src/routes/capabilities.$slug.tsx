@@ -8,6 +8,13 @@ import { FieldClip } from "@/components/field-film";
 import { ProcessStrip } from "@/components/process-strip";
 import { TiltCard } from "@/components/tilt-card";
 import { SurveyStudio } from "@/components/survey-studio";
+import {
+  bridgePosterSlot,
+  crossingsStillSlot,
+  mappingCoverageSlot,
+  serviceSlot,
+  workSlot,
+} from "@/content/site-slots";
 import { disclaimer, serviceBySlug, services, work } from "@/data/site";
 
 export const Route = createFileRoute("/capabilities/$slug")({
@@ -38,6 +45,7 @@ function ServicePage() {
     <PageShell tone="light">
       <section className="photo-hero relative isolate min-h-[70vh] overflow-hidden">
         <MediaImage
+          slot={serviceSlot(service.slug)}
           src={service.image}
           alt={service.summary}
           className="absolute inset-0 size-full object-cover"
@@ -111,6 +119,7 @@ function ServicePage() {
             </div>
             <div className="media-frame overflow-hidden rounded-md">
               <FieldClip
+                slot={crossingsStillSlot()}
                 src="/media/neighborhood-film.mp4"
                 poster="/media/neighborhood-film.webp"
                 alt="Daylight aerial view of the apartments and grocery store near Brick Church station."
@@ -136,6 +145,7 @@ function ServicePage() {
             <div className="grid gap-3">
               <div className="media-frame overflow-hidden rounded-md">
                 <FieldClip
+                  slot={bridgePosterSlot()}
                   src="/media/overpass.mp4"
                   poster="/media/bridge-film-poster.webp"
                   alt="Overhead view of the North Munn Avenue bridge over I-280, with its steel span, an orange barrier, and interstate traffic below."
@@ -143,6 +153,7 @@ function ServicePage() {
               </div>
               <div className="media-frame overflow-hidden rounded-md">
                 <FieldClip
+                  slot={crossingsStillSlot()}
                   src="/media/neighborhood-film.mp4"
                   poster="/media/neighborhood-film.webp"
                   alt="Daylight aerial film of The Crossings at Brick Church Station"
@@ -170,6 +181,7 @@ function ServicePage() {
             </div>
             <div className="mt-8 grid items-center gap-8 md:grid-cols-2">
               <MediaImage
+                slot={mappingCoverageSlot()}
                 src="/media/kiji-coverage.webp"
                 alt="Kuzuri Kijiji photogrammetry image coverage visualization"
                 className="media-frame w-full rounded-md bg-ink-2 object-contain"
@@ -199,7 +211,12 @@ function ServicePage() {
             params={{ slug: related.slug }}
             className="mt-8 grid overflow-hidden rounded-lg bg-fg shadow-[0_0_0_1px_var(--color-paper-line)] md:grid-cols-2"
           >
-            <MediaImage src={related.image} alt="" className="aspect-[16/10] w-full object-cover" />
+            <MediaImage
+              slot={workSlot(related.slug)}
+              src={related.image}
+              alt=""
+              className="aspect-[16/10] w-full object-cover"
+            />
             <div className="flex flex-col justify-center p-7">
               <p className="font-display text-xs font-semibold tracking-[0.12em] text-green-deep uppercase">
                 {related.category}
@@ -230,6 +247,7 @@ function ServicePage() {
                 className="group block overflow-hidden rounded-lg bg-fg shadow-[0_0_0_1px_var(--color-paper-line)]"
               >
                 <MediaImage
+                  slot={serviceSlot(o.slug)}
                   src={o.image}
                   alt=""
                   className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105"

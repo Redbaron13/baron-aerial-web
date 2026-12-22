@@ -1,11 +1,8 @@
+import { ResponsiveVideo } from "@/components/responsive-video";
+import { activeHero, heroCurrent } from "@/content/hero-playback";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { usePrefersReducedMotion } from "@/lib/motion";
 
-const POSTER_16 = "/media/hero/hero-v4.1-poster-16x9.webp";
-const POSTER_9 = "/media/hero/hero-v4.1-poster-9x16.webp";
-const LOOP_16 = "/media/hero/hero-v4.1-loop-16x9.mp4";
-const LOOP_9 = "/media/hero/hero-v4.1-loop-9x16.mp4";
-const FILM = "/media/hero/hero-v4.1-full-1080p.mp4";
 const portrait = "(max-width: 767px), (orientation: portrait)";
 
 const HeroControlContext = createContext<{
@@ -43,16 +40,19 @@ export function HeroFilm({
   const filmRef = useRef<HTMLVideoElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [paused, setPaused] = useState(false);
-  const [poster, setPoster] = useState(POSTER_16);
+  const [fallback, setFallback] = useState(false);
+  const cut = fallback ? heroCurrent : activeHero();
+  const FILM = cut.film;
+  const [poster, setPoster] = useState(cut.posterDesktop);
   const titleId = useId();
 
   useEffect(() => {
     const mq = window.matchMedia(portrait);
-    const apply = () => setPoster(mq.matches ? POSTER_9 : POSTER_16);
+    const apply = () => setPoster(mq.matches ? cut.posterMobile : cut.posterDesktop);
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, []);
+  }, [cut.posterDesktop, cut.posterMobile]);
 
   useEffect(() => {
     if (!filmOpen) return;
@@ -83,29 +83,16 @@ export function HeroFilm({
 
   return (
     <HeroControlContext.Provider value={{ reduced, paused, toggle }}>
-      {reduced ? (
-        <picture className="absolute inset-0 -z-20">
-          <source media={portrait} srcSet="/media/hero/hero-v4.1-poster-9x16.avif" type="image/avif" />
-          <source media={portrait} srcSet={POSTER_9} type="image/webp" />
-          <source srcSet="/media/hero/hero-v4.1-poster-16x9.avif" type="image/avif" />
-          <img src={POSTER_16} alt="" className="size-full object-cover" />
-        </picture>
-      ) : (
-        <video
-          ref={loopRef}
-          className="absolute inset-0 -z-20 size-full object-cover"
-          muted
-          autoPlay
-          playsInline
-          loop
-          preload="metadata"
-          poster={poster}
-          aria-label="Aerial background"
-        >
-          <source media={portrait} src={LOOP_9} type="video/mp4" />
-          <source src={LOOP_16} type="video/mp4" />
-        </video>
-      )}
+      <ResponsiveVideo
+        ref={loopRef}
+        hero
+        cut={cut}
+        className="absolute inset-0 -z-20 size-full object-cover"
+        preload="metadata"
+        poster={poster}
+        aria-label="Aerial background"
+        onError={() => setFallback(true)}
+      />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
       {children}
       {filmOpen ? (
@@ -135,7 +122,7 @@ export function HeroFilm({
               controls
               playsInline
               preload="none"
-              poster={POSTER_16}
+              poster={cut.posterDesktop}
               src={FILM}
             />
           </div>

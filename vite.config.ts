@@ -161,6 +161,7 @@ function authPopupPlugin(): Plugin {
 // AGENTS.md § "First scaffold".
 export default defineConfig(({ command, isPreview }) => ({
   define: { __BUILD_INFO__: JSON.stringify(BUILD_INFO) },
+  envPrefix: ["VITE_", "MEDIA_SOURCE", "R2_PUBLIC_BASE", "HERO_VARIANT"],
   server: {
     host: "0.0.0.0",
     port: 8080,

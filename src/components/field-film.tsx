@@ -1,4 +1,5 @@
 import { MediaImage } from "@/components/media-image";
+import { bridgePosterSlot, crossingsStillSlot } from "@/content/site-slots";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -8,11 +9,13 @@ export function FieldClip({
   src,
   poster,
   alt,
+  slot,
   className = "aspect-video w-full object-cover",
 }: {
   src: string;
   poster: string;
   alt: string;
+  slot?: string;
   className?: string;
 }) {
   const reduced = usePrefersReducedMotion();
@@ -53,7 +56,7 @@ export function FieldClip({
           aria-label={`Play silent clip: ${alt}`}
           onClick={() => setStarted(true)}
         >
-          <MediaImage src={poster} alt={alt} className={className} />
+          <MediaImage slot={slot} src={poster} alt={alt} className={className} />
           <span className="absolute inset-0 grid place-items-center bg-ink/10">
             <span
               className="grid size-16 place-items-center rounded-full border border-white/60 bg-black/50 text-white backdrop-blur-sm"
@@ -89,6 +92,7 @@ export function FieldFilm() {
         <Reveal>
           <div className="media-frame overflow-hidden rounded-lg bg-ink-2">
             <FieldClip
+              slot={bridgePosterSlot()}
               src="/media/overpass.mp4"
               poster="/media/bridge-film-poster.webp"
               alt="Overhead view of the North Munn Avenue bridge over I-280, with its steel span, an orange barrier, and interstate traffic below."
@@ -110,6 +114,7 @@ export function FieldFilm() {
         <Reveal delay={80}>
           <div className="media-frame overflow-hidden rounded-lg bg-ink-2">
             <FieldClip
+              slot={crossingsStillSlot()}
               src="/media/neighborhood-film.mp4"
               poster="/media/neighborhood-film.webp"
               alt="Daylight aerial flyover of the apartments and grocery store near Brick Church station"

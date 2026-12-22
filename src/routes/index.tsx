@@ -15,6 +15,7 @@ import { PreflightSection } from "@/components/preflight-section";
 import { ProcessStrip } from "@/components/process-strip";
 import { Reveal } from "@/components/reveal";
 import { useCallback, useState } from "react";
+import { homeCitySlot, serviceSlot } from "@/content/site-slots";
 import { audiences, brand, services } from "@/data/site";
 
 export const Route = createFileRoute("/")({
@@ -125,6 +126,7 @@ function Home() {
             <Reveal key={s.slug} delay={i * 80}>
               <ImageCard
                 slug={s.slug}
+                slot={serviceSlot(s.slug)}
                 image={s.image}
                 title={s.name}
                 body={s.summary}
@@ -137,6 +139,7 @@ function Home() {
             <Reveal key={s.slug} delay={80 + i * 70}>
               <ImageCard
                 slug={s.slug}
+                slot={serviceSlot(s.slug)}
                 image={s.image}
                 title={s.name}
                 body={s.summary}
@@ -149,6 +152,7 @@ function Home() {
 
       <section className="photo-hero relative isolate min-h-[52vh] overflow-hidden">
         <MediaImage
+          slot={homeCitySlot()}
           src="/media/city-dusk.webp"
           alt="City blocks, roads and tree canopy at dusk"
           className="ken-burns absolute inset-0"

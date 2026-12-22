@@ -7,6 +7,7 @@ import { PageHero, PageShell } from "@/components/page-shell";
 import { PreflightSection } from "@/components/preflight-section";
 import { ProcessStrip } from "@/components/process-strip";
 import { Reveal } from "@/components/reveal";
+import { trustNightSlot } from "@/content/site-slots";
 import { disclaimer, trustChecks } from "@/data/site";
 
 export const Route = createFileRoute("/trust")({
@@ -36,6 +37,7 @@ function TrustPage() {
         <Reveal>
           <div className="media-frame min-h-[22rem] overflow-hidden rounded-lg md:min-h-[28rem]">
             <MediaImage
+              slot={trustNightSlot()}
               src="/media/featured-night.webp"
               alt="Lit parking lot, cars, and neighborhood streets after dark"
               className="ken-burns"

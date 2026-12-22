@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Reveal } from "@/components/reveal";
 import { FieldClip } from "@/components/field-film";
+import { fieldSlot } from "@/content/site-slots";
 import { fieldJobs } from "@/data/site";
 import { cn } from "@/lib/utils";
 
@@ -144,12 +145,14 @@ function JobRow({
           <div className="media-frame overflow-hidden rounded-lg bg-ink">
             {selected.kind === "video" ? (
               <FieldClip
+                slot={fieldSlot(job.id, open?.index ?? 0)}
                 src={selected.src}
                 poster={selected.poster ?? selected.src}
                 alt={selected.caption}
               />
             ) : (
               <MediaImage
+                slot={fieldSlot(job.id, open?.index ?? 0)}
                 src={selected.src}
                 alt={selected.caption}
                 className="aspect-video w-full object-cover"
@@ -202,6 +205,7 @@ function JobRow({
                 )}
               >
                 <MediaImage
+                  slot={fieldSlot(job.id, i)}
                   src={item.kind === "video" ? (item.poster ?? item.src) : item.src}
                   alt=""
                   className="aspect-[16/10] w-full object-cover"

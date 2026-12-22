@@ -8,6 +8,7 @@ import { TiltCard } from "@/components/tilt-card";
 import { FieldClip } from "@/components/field-film";
 import { OrthoStageLazy } from "@/components/webgl/lazy";
 import { SurveyStudio } from "@/components/survey-studio";
+import { bridgePosterSlot, gallerySlot, kuzuriCoverageSlot, workSlot } from "@/content/site-slots";
 import { disclaimer, work } from "@/data/site";
 
 export const Route = createFileRoute("/work/$slug")({
@@ -54,6 +55,7 @@ function WorkDetail() {
     <PageShell tone="light">
       <section className="photo-hero relative isolate min-h-[70vh] overflow-hidden bg-ink">
         <MediaImage
+          slot={workSlot(item.slug)}
           src={item.image}
           alt={item.summary}
           loading="eager"
@@ -144,6 +146,7 @@ function WorkDetail() {
             <div className="site-container grid items-center gap-10 md:grid-cols-2">
               <div className="media-frame overflow-hidden rounded-md bg-ink-2">
                 <MediaImage
+                  slot={kuzuriCoverageSlot()}
                   src="/media/kiji-coverage.webp"
                   alt="Kuzuri Kijiji photogrammetry image coverage visualization"
                   className="w-full object-contain"
@@ -171,6 +174,7 @@ function WorkDetail() {
         <section className="site-container pb-16">
           <h2 className="mb-6 text-2xl">Field film</h2>
           <FieldClip
+            slot={item.slug === "north-munn-bridge" ? bridgePosterSlot() : workSlot(item.slug)}
             src={item.film}
             poster={
               item.slug === "north-munn-bridge" ? "/media/bridge-film-poster.webp" : item.image
@@ -191,10 +195,11 @@ function WorkDetail() {
               item.gallery.length === 2 ? "grid gap-4 md:grid-cols-2" : "grid gap-4 md:grid-cols-3"
             }
           >
-            {item.gallery.map((g) => (
+            {item.gallery.map((g, index) => (
               <TiltCard key={g.src + g.caption}>
                 <figure className="overflow-hidden rounded-lg bg-fg shadow-[0_0_0_1px_var(--color-paper-line)]">
                   <MediaImage
+                    slot={gallerySlot(item.slug, index + 1)}
                     src={g.src}
                     alt={g.caption}
                     className={
@@ -227,6 +232,7 @@ function WorkDetail() {
                 className="group block overflow-hidden rounded-lg bg-fg"
               >
                 <MediaImage
+                  slot={workSlot(o.slug)}
                   src={o.image}
                   alt=""
                   className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105"

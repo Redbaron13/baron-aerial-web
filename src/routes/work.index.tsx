@@ -1,4 +1,5 @@
 import { MediaImage } from "@/components/media-image";
+import { workSlot } from "@/content/site-slots";
 import { pageTitle, seo } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -66,6 +67,7 @@ function WorkPage() {
               className="group block overflow-hidden rounded-lg bg-fg shadow-[0_0_0_1px_var(--color-paper-line)]"
             >
               <MediaImage
+                slot={workSlot(item.slug)}
                 src={item.image}
                 alt={item.title}
                 className="aspect-[16/10] w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"

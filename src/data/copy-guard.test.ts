@@ -27,11 +27,12 @@ const patterns: [RegExp, string][] = [
   [/walkthrough/g, "walkthrough"],
   [/SGI/g, "SGI"],
   [/Insured/g, "Insured"],
+  [/claim file/gi, "claim file"],
   [/—/g, "emdash"],
 ];
 
 describe("proofed visible copy", () => {
-  it("has no we, our, em dash, Matterport, walkthrough, SGI, or Insured outside the rule table", () => {
+  it("has no we, our, em dash, Matterport, walkthrough, SGI, Insured, or claim file outside the rule table", () => {
     const hits: string[] = [];
     for (const file of targets) {
       const full = readFileSync(file, "utf8");

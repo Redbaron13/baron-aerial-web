@@ -5,6 +5,7 @@ import { Reveal } from "@/components/reveal";
 import { TrademarkText } from "@/components/trademark";
 import { OrthoStageLazy } from "@/components/webgl/lazy";
 import { FieldClip } from "@/components/field-film";
+import { bridgePosterSlot, bridgeThumbSlot, deliverableSlot } from "@/content/site-slots";
 import { brand, deliverableOptions } from "@/data/site";
 import { cn } from "@/lib/utils";
 
@@ -75,6 +76,7 @@ export function DeliverablesSection({ tone = "dark" }: { tone?: "dark" | "light"
         <div className="mt-20 grid items-start gap-10 md:grid-cols-2 md:gap-14">
           <Reveal className="md:order-2">
             <FieldClip
+              slot={bridgePosterSlot()}
               src="/media/overpass.mp4"
               poster="/media/bridge-film-poster.webp"
               alt="Overhead view of the North Munn Avenue bridge over I-280, with its steel span, an orange barrier, and interstate traffic below."
@@ -95,7 +97,12 @@ export function DeliverablesSection({ tone = "dark" }: { tone?: "dark" | "light"
                 ],
               ].map(([src, cap]) => (
                 <figure key={src} className="overflow-hidden rounded-md">
-                  <MediaImage src={src} alt={cap} className="aspect-[4/3] w-full object-cover" />
+                  <MediaImage
+                    slot={bridgeThumbSlot(src)}
+                    src={src}
+                    alt={cap}
+                    className="aspect-[4/3] w-full object-cover"
+                  />
                 </figure>
               ))}
             </div>
@@ -143,7 +150,12 @@ export function DeliverablesSection({ tone = "dark" }: { tone?: "dark" | "light"
                     : "bg-ink-2 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]",
                 )}
               >
-                <MediaImage src={d.image} alt="" className="aspect-[16/10] w-full object-cover" />
+                <MediaImage
+                  slot={deliverableSlot(d.title)}
+                  src={d.image}
+                  alt=""
+                  className="aspect-[16/10] w-full object-cover"
+                />
                 <div className="p-5">
                   <h3
                     className={cn(

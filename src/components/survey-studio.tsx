@@ -1,4 +1,5 @@
 import { MediaImage } from "@/components/media-image";
+import { kuzuriOrthoSlot } from "@/content/site-slots";
 import { useState } from "react";
 import { SurveyCanvasLazy } from "@/components/webgl/lazy";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -32,6 +33,7 @@ export function SurveyStudio({
           <SurveyCanvasLazy key={pattern} pattern={pattern} ground={ground} />
         ) : (
           <MediaImage
+            slot={kuzuriOrthoSlot()}
             src={ground}
             alt="Orthomosaic of Kuzuri Kijiji, East Orange"
             className="size-full object-cover"

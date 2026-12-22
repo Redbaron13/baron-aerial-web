@@ -1,15 +1,34 @@
 import type { ImgHTMLAttributes } from "react";
+import { ResponsiveImage } from "@/components/responsive-image";
 import { getMedia } from "@/data/media";
 import { cn } from "@/lib/utils";
+
+type MediaImageProps = ImgHTMLAttributes<HTMLImageElement> & { slot?: string };
+
 /** The reviewed asset owns its description, dimensions and responsive variants. */
 export function MediaImage({
+  slot,
   src = "",
   alt,
   loading = "lazy",
   sizes = "(max-width: 767px) 100vw, (max-width: 1200px) 50vw, 600px",
   className,
+  fetchPriority,
   ...props
-}: ImgHTMLAttributes<HTMLImageElement>) {
+}: MediaImageProps) {
+  if (slot) {
+    return (
+      <ResponsiveImage
+        slot={slot}
+        src={typeof src === "string" ? src : undefined}
+        alt={typeof alt === "string" ? alt : undefined}
+        className={className}
+        loading={loading}
+        sizes={sizes}
+        fetchPriority={fetchPriority}
+      />
+    );
+  }
   if (!src)
     return (
       <div

@@ -29,7 +29,7 @@ export const process = [
   {
     n: "01",
     title: "Brief",
-    body: "You send the site and what you need to see. A listing still, a month-over-month jobsite set, a claim file, a roof packet, and an orthomosaic are five different flights. Where and when matter as much as what.",
+    body: "You send the site and what you need to see. A listing still, a month-over-month jobsite set, a property damage documentation set, a roof packet, and an orthomosaic are five different flights. Where and when matter as much as what.",
   },
   {
     n: "02",
@@ -64,7 +64,7 @@ export const planningSteps = [
     n: "01",
     title: "Brief",
     kicker: "Goal, site, and window",
-    body: "You send three things: what the media has to do, where the mission takes place, and when you need it. A listing still, a month-over-month jobsite set, a claim file, a roof packet, and an orthomosaic are not the same flight. Coverage, altitude, lighting, and the authorization path are chosen for that output, not for a generic flyover.",
+    body: "You send three things: what the media has to do, where the mission takes place, and when you need it. A listing still, a month-over-month jobsite set, a property damage documentation set, a roof packet, and an orthomosaic are not the same flight. Coverage, altitude, lighting, and the authorization path are chosen for that output, not for a generic flyover.",
   },
   {
     id: "class",

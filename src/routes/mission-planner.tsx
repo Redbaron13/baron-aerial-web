@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PageHero, PageShell } from "@/components/page-shell";
+import { mappingCoverageSlot, serviceSlot } from "@/content/site-slots";
 import { plannerOptions, serviceBySlug, type PlannerKey } from "@/data/site";
 import { cn } from "@/lib/utils";
 
@@ -57,12 +58,14 @@ function PlannerPage() {
           </p>
           {key === "mapping" ? (
             <MediaImage
+              slot={mappingCoverageSlot()}
               src="/media/kiji-coverage.webp"
               alt="Kuzuri Kijiji photogrammetry coverage visualization"
               className="mt-6 w-full rounded-md object-contain"
             />
           ) : (
             <MediaImage
+              slot={serviceSlot(service.slug)}
               src={service.image}
               alt={service.name}
               className="mt-6 aspect-[16/9] w-full rounded-md object-cover"

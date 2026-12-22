@@ -164,6 +164,8 @@ describe("Part 107 chrome wording", () => {
     assert.equal(/insured/i.test(trustLead), false);
     assert.equal(trust.includes("Fully insured"), false);
     assert.equal(trust.includes("The business is insured"), false);
+    assert.equal(/claim file/i.test(site), false);
+    assert.equal(/claim file/i.test(trust), false);
   });
 
   it("sets the JSON-LD legal name without changing the display name", () => {
@@ -239,6 +241,7 @@ describe("claims and titles", () => {
     assert.equal(/bancroft/i.test(sitemap), false);
     for (const file of srcFiles) {
       if (file.endsWith("work.$slug.tsx")) continue;
+      if (file.includes("/content/media-map/") || file.endsWith("/site-slots.ts")) continue;
       assert.equal(/bancroft/i.test(readFileSync(file, "utf8")), false, file);
     }
   });

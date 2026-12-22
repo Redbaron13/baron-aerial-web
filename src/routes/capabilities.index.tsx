@@ -4,6 +4,7 @@ import { PageHero, PageShell } from "@/components/page-shell";
 import { CtaBand } from "@/components/cta-band";
 import { ImageCard } from "@/components/image-card";
 import { ProcessStrip } from "@/components/process-strip";
+import { serviceSlot } from "@/content/site-slots";
 import { services } from "@/data/site";
 
 export const Route = createFileRoute("/capabilities/")({
@@ -31,6 +32,7 @@ function CapabilitiesPage() {
           <ImageCard
             key={s.slug}
             slug={s.slug}
+            slot={serviceSlot(s.slug)}
             image={s.image}
             title={s.name}
             body={s.summary}

@@ -11,6 +11,7 @@ export function ImageCard({
   body,
   kicker,
   tall,
+  slot,
 }: {
   slug: ServiceSlug;
   image: string;
@@ -18,6 +19,7 @@ export function ImageCard({
   body: string;
   kicker?: string;
   tall?: boolean;
+  slot?: string;
 }) {
   return (
     <Link
@@ -29,6 +31,7 @@ export function ImageCard({
       )}
     >
       <MediaImage
+        slot={slot}
         src={image}
         alt={title}
         className="absolute inset-0 size-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"

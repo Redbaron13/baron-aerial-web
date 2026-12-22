@@ -10,6 +10,7 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from "react";
+import { authorizeMapSlot, kuzuriOrthoSlot } from "@/content/site-slots";
 import { useHydrated } from "@/lib/hydrated";
 import { usePrefersReducedMotion } from "@/lib/motion";
 
@@ -76,6 +77,7 @@ export function SurveyCanvasLazy(props: ComponentProps<typeof SurveyCanvasInner>
   const fallback = (
     <figure className="technical-studio">
       <MediaImage
+        slot={kuzuriOrthoSlot()}
         src={props.ground ?? "/media/kiji-ortho.webp"}
         className="h-96 w-full object-contain"
       />
@@ -97,7 +99,7 @@ export function OrthoStageLazy(props: ComponentProps<typeof OrthoStageInner>) {
   const reduced = usePrefersReducedMotion();
   const fallback = (
     <figure className="technical-studio">
-      <MediaImage src={props.colorMap} className="h-96 w-full object-contain" />
+      <MediaImage slot={kuzuriOrthoSlot()} src={props.colorMap} className="h-96 w-full object-contain" />
       <figcaption className="studio-source">
         Orthomosaic of Kuzuri Kijiji. The packet also includes a color elevation visualization and
         coverage output.
@@ -117,6 +119,7 @@ export function AirspaceChartLazy(props: ComponentProps<typeof AirspaceChartInne
   const fallback = (
     <figure className="technical-studio">
       <MediaImage
+        slot={authorizeMapSlot()}
         src="/media/laanc-ewr-map.svg"
         width={900}
         height={1100}
