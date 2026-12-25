@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/brand-mark";
 import { MediaImage } from "@/components/media-image";
 import { pageTitle, seo } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -36,11 +37,7 @@ function AboutPage() {
 
       <section className="site-container grid items-start gap-10 pb-16 md:grid-cols-2">
         <div>
-          <MediaImage
-            src="/brand/logo-lockup.webp"
-            alt={`${brand.name}, ${brand.tagline}`}
-            className="mb-8 max-w-[16rem]"
-          />
+          <BrandMark fluid className="mb-8 w-full max-w-[16rem]" />
           <h2 className="text-[clamp(1.7rem,3vw,2.6rem)]">
             Aerial work with a purpose behind every flight.
           </h2>
