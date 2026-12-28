@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "tasks": {
+    "typecheck": {
+      "tags": ["ci"],
+      "outputs": []
+    },
+    "lint": {
+      "tags": ["ci"],
+      "outputs": []
+    },
+    "test": {
+      "tags": ["ci"],
+      "outputs": []
+    },
+    "build:docker": {
+      "tags": ["ci"],
+      "env": [
+        "VITE_AUTH_ENABLED",
+        "DATABASE_URL",
+        "MEDIA_SOURCE",
+        "R2_PUBLIC_BASE",
+        "HERO_VARIANT",
+        "VITE_STUN_URLS",
+        "BUILD_SHA",
+        "GITHUB_SHA",
+        "VERCEL_GIT_COMMIT_SHA",
+        "WORKERS_CI_COMMIT_SHA",
+        "BUILD_NUMBER",
+        "GITHUB_RUN_NUMBER",
+        "BUILD_ENV",
+        "BUILD_BRANCH",
+        "GITHUB_HEAD_REF",
+        "GITHUB_REF_NAME",
+        "WORKERS_CI_BRANCH",
+        "NODE_ENV"
+      ],
+      "outputs": [".output/**"]
+    }
+  }
+}
