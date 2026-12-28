@@ -3,6 +3,13 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "11.x",
+      "onFail": "warn"
+    }
+  },
   "overrides": {
     "nf3": "0.3.17"
   },
@@ -101,6 +108,7 @@
     "playwright": "^1.62.0",
     "prettier": "^3.4.0",
     "sharp": "^0.35.5",
+    "turbo": "^2.11.17",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.3.8"
