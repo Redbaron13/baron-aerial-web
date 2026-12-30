@@ -32,8 +32,9 @@ services:
       start_period: 20s
       retries: 3
 
-  # Mission-brief notification outbox: emails a reference ID for each stored brief.
-  # Runs scripts/deliver-mission-briefs.mjs once a minute (DEPLOY.md step 5).
+  # Mission-brief notification retry sweep: emails a reference ID for queued briefs.
+  # Immediate delivery runs in the site process on submit. This loop retries leftovers.
+  # Interval defaults to 900 seconds (BRIEF_OUTBOX_INTERVAL_SECONDS; DEPLOY.md step 5).
   brief-outbox:
     build:
       context: .
@@ -42,12 +43,13 @@ services:
     image: baronaerial-outbox:latest
     pull_policy: never
     restart: unless-stopped
-    command: ["sh", "-c", "while true; do node scripts/deliver-mission-briefs.mjs || echo '[brief-outbox] run failed'; sleep 60; done"]
+    command: ["sh", "-c", "while true; do node scripts/deliver-mission-briefs.mjs || echo '[brief-outbox] run failed'; sleep \"$${BRIEF_OUTBOX_INTERVAL_SECONDS:-900}\"; done"]
     environment:
       DATABASE_URL: ${DATABASE_URL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MISSION_BRIEF_FROM: ${MISSION_BRIEF_FROM:-}
       MISSION_BRIEF_TO: ${MISSION_BRIEF_TO:-}
+      BRIEF_OUTBOX_INTERVAL_SECONDS: ${BRIEF_OUTBOX_INTERVAL_SECONDS:-900}
     networks:
       - proxy
 

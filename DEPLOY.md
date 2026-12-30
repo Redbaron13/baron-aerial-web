@@ -11,8 +11,8 @@ Required before accepting real inquiries:
 1. Provision a **persistent PostgreSQL database** and store its connection string as `DATABASE_URL` in the server's secret settings. Use a role restricted to this application. The brief table contains personal and project information; do not expose it through an anonymous API.
 2. Set the same `DATABASE_URL` in a trusted administrative shell and run `npm run db:migrate`. Migrations are explicit; preview builds never migrate the production database. Back up an existing database before applying changes. Missing configuration fails visibly.
 3. Run a synthetic inquiry against staging and verify the saved record through authorized database access. The public UI reports success only after the record is saved. A database failure keeps the draft and displays an error.
-4. Configure a verified Resend sender in `MISSION_BRIEF_FROM`, a monitored inbox in `MISSION_BRIEF_TO`, and the server-only `RESEND_API_KEY`. The site itself requires only the database; notifications are delivered separately.
-5. Schedule `npm run briefs:deliver` every minute on a trusted server with those four environment variables. Each run processes up to 25 records. A database lease prevents overlapping workers from taking the same record; failed notifications remain queued with backoff. Monitor nonzero exits and undelivered rows. Notifications contain a reference ID, not the client's location or site notes. Staff need authorized database access to read the brief; an administrative inbox UI is not included.
+4. Configure a verified Resend sender in `MISSION_BRIEF_FROM`, a monitored inbox in `MISSION_BRIEF_TO`, and the server-only `RESEND_API_KEY`. After a brief is stored, the site process attempts delivery of that brief in the same request. A delivery failure does not fail the form submission; the brief stays queued.
+5. Keep the `brief-outbox` retry sweep on a trusted server with those four environment variables. Production Compose runs `scripts/deliver-mission-briefs.mjs` every `BRIEF_OUTBOX_INTERVAL_SECONDS` seconds (default `900`, fifteen minutes). Each run processes up to 25 records. A database lease and `delivered_at` prevent the submit path and the sweep from sending the same record twice; failed notifications remain queued with backoff. Monitor nonzero exits and undelivered rows. Notifications contain a reference ID, not the client's location or site notes. Staff need authorized database access to read the brief; an administrative inbox UI is not included.
 6. Confirm the public contact phone/email and retention period with the owner. These values have not been invented. The privacy page describes browser draft storage and database submission storage.
 
 Do not test delivery by sending to real clients. A receipt means “stored,” not “flight booked” or “FAA approved.” Back up the database and define an inquiry-deletion procedure before production use.
@@ -36,6 +36,8 @@ FROM mission_briefs WHERE delivered_at IS NULL ORDER BY created_at;
 ```
 
 The outbox uses a stable provider idempotency key. As with any external mail provider, retries beyond the provider's idempotency-retention window can duplicate a notification; the stored brief remains unique. Never print payloads in infrastructure logs.
+
+Set `BRIEF_OUTBOX_INTERVAL_SECONDS` only when the retry sweep should run on a different interval. Leave it unset to keep the 900-second default. The sweep is a retry path for briefs that were not delivered on submit. It is not the primary delivery path.
 
 ## Build and verify
 

@@ -57,11 +57,42 @@ export class SubmissionRateLimiter {
   }
 }
 
-export function completeBriefIntake(
+type IntakeLog = {
+  info: (message: string) => void;
+  error?: (message: string) => void;
+};
+
+export async function completeBriefIntake(
+  briefId: string,
   env: NodeJS.ProcessEnv = process.env,
-  log: { info: (message: string) => void } = console,
+  log: IntakeLog = console,
+  deliver?: (id: string) => Promise<unknown>,
 ) {
-  guardOutbound("mission-brief", env, log);
+  // Staging and Vercel skip delivery and still report success.
+  if (!guardOutbound("mission-brief", env, log).allowed) {
+    return { ok: true as const };
+  }
+  try {
+    if (deliver) {
+      await deliver(briefId);
+    } else {
+      const { deliverBrief } = await import("../../scripts/mission-brief-outbox.mjs");
+      const { missionPool } = await import("./mission-store.server");
+      await deliverBrief({
+        id: briefId,
+        env,
+        fetchImpl: globalThis.fetch,
+        pool: missionPool(),
+        log: {
+          info: (message: string) => log.info(message),
+          error: (message: string) => (log.error ?? console.error)(message),
+        },
+      });
+    }
+  } catch {
+    // Delivery failure must not fail the stored submission. The retry sweep owns it.
+    (log.error ?? console.error)("[mission-brief] Notification retained for retry");
+  }
   return { ok: true as const };
 }
 
@@ -86,9 +117,9 @@ export const submitBrief = createServerFn({ method: "POST" })
           error:
             "Your earlier brief was already saved. These edits have not been sent. Review your changes and send again to create an updated brief.",
         };
-      // A durable outbox owns delivery. Request success never depends on email availability.
-      // Staging and Vercel skip that delivery and still report success.
-      return completeBriefIntake();
+      // Attempt delivery now. Request success never depends on email availability.
+      // A failed send stays queued for the retry sweep.
+      return completeBriefIntake(submissionId);
     } catch (error) {
       if (error instanceof z.ZodError)
         return {
