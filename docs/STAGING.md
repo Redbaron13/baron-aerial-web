@@ -46,9 +46,9 @@ Vercel sets `VERCEL` and `VERCEL_ENV` itself. The app treats any non-empty `VERC
 - The production `BETTER_AUTH_SECRET`
 - Production `GROK_AUTH_CLIENT_SECRET`
 
-This repository does not call HubSpot and does not read R2 credentials. Do not add those secrets to the Vercel project. The only live mail call is `scripts/deliver-mission-briefs.mjs`, which posts to Resend. `attachments/contact.js` is an old Cloudflare snippet and is not the TanStack server.
+This repository does not call HubSpot and does not read R2 credentials. Do not add those secrets to the Vercel project. The only live mail call is `scripts/mission-brief-outbox.mjs`, which posts to Resend from the submit path and from `scripts/deliver-mission-briefs.mjs`. `attachments/contact.js` is an old Cloudflare snippet and is not the TanStack server.
 
-`scripts/staging-policy.mjs` is the gate. The contact handler calls it after a brief is stored and still returns success to the form. The outbox calls it before opening a database pool or calling Resend. When the gate is closed it logs `[mission-brief] outbound disabled` or `[brief-outbox] outbound disabled` and does not include the brief, the address, or a credential. Do not schedule `npm run briefs:deliver` on Vercel. A Hetzner outbox run is unchanged because that process does not set the staging variables.
+`scripts/staging-policy.mjs` is the gate. The contact handler calls it after a brief is stored and still returns success to the form. On Hetzner the same request then attempts delivery of that brief. The retry sweep calls the gate before opening a database pool or calling Resend. When the gate is closed it logs `[mission-brief] outbound disabled` or `[brief-outbox] outbound disabled` and does not include the brief, the address, or a credential. Do not schedule `npm run briefs:deliver` on Vercel. A Hetzner outbox run is unchanged because that process does not set the staging variables.
 
 The form still stores the brief in whatever `DATABASE_URL` the process has. That is why the staging URL must be the Neon branch, not production. A database failure still returns an error and keeps the draft. Success means the staging row was stored, not that a flight was booked.
 

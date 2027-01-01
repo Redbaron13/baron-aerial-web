@@ -8,7 +8,7 @@
  * build) as non-production: noindex, and no outbound intake delivery.
  *
  * HubSpot is not called anywhere in this repository. Resend is called only
- * from scripts/deliver-mission-briefs.mjs, and only after guardOutbound().
+ * from scripts/mission-brief-outbox.mjs, and only after guardOutbound().
  */
 
 export const ROBOTS_HEADER = "noindex, nofollow";

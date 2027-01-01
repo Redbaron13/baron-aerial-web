@@ -124,7 +124,7 @@ test("the operations image copies the outbound policy next to the outbox", () =>
   const dockerfile = readFileSync("Dockerfile", "utf8");
   assert.match(
     dockerfile,
-    /COPY scripts\/migrate\.mjs scripts\/migration-plan\.mjs scripts\/deliver-mission-briefs\.mjs scripts\/staging-policy\.mjs \.\/scripts\//,
+    /COPY scripts\/migrate\.mjs scripts\/migration-plan\.mjs scripts\/deliver-mission-briefs\.mjs scripts\/mission-brief-outbox\.mjs scripts\/staging-policy\.mjs \.\/scripts\//,
   );
 });
 
@@ -159,9 +159,13 @@ test("live code reaches Resend only from the guarded outbox", () => {
   };
   walk(".");
   hits.sort();
-  assert.deepEqual(hits, ["scripts/deliver-mission-briefs.mjs", "scripts/staging-policy.mjs"]);
+  assert.deepEqual(hits, ["scripts/mission-brief-outbox.mjs", "scripts/staging-policy.mjs"]);
   const policy = readFileSync("scripts/staging-policy.mjs", "utf8");
   assert.equal(policy.includes("fetch("), false);
-  const outbox = readFileSync("scripts/deliver-mission-briefs.mjs", "utf8");
-  assert.ok(outbox.indexOf("guardOutbound(") < outbox.indexOf("api.resend.com"));
+  const outbox = readFileSync("scripts/mission-brief-outbox.mjs", "utf8");
+  const runOutbox = outbox.slice(outbox.indexOf("export async function runOutbox"));
+  const deliverBrief = outbox.slice(outbox.indexOf("export async function deliverBrief"));
+  assert.ok(runOutbox.indexOf('guardOutbound("brief-outbox"') < runOutbox.indexOf("createPool("));
+  assert.ok(deliverBrief.indexOf('guardOutbound("mission-brief"') < deliverBrief.indexOf("pool.query"));
+  assert.equal(outbox.includes("fetchImpl("), true);
 });
