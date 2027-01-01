@@ -558,6 +558,22 @@
 }
 
 /* Light / dark is user-toggled via data-theme on <html>. Photo overlays stay dark. */
+.brand-logo {
+  aspect-ratio: 2924.5 / 1026.41;
+}
+
+.brand-logo-light {
+  display: none;
+}
+
+html[data-theme="light"] .brand-logo-dark {
+  display: none;
+}
+
+html[data-theme="light"] .brand-logo-light {
+  display: block;
+}
+
 html[data-theme="light"] body,
 html[data-theme="light"] .theme-light {
   color: var(--color-ink-muted);

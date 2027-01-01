@@ -1,39 +1,48 @@
 import { cn } from "@/lib/utils";
 
+const LOGO_WIDTH = 2924.5;
+const LOGO_HEIGHT = 1026.41;
+
 export function BrandMark({
-  compact: _compact = false,
-  onDark = true,
+  compact = false,
+  onDark: _onDark = true,
   withTagline = false,
+  fluid = false,
+  className,
 }: {
   compact?: boolean;
   onDark?: boolean;
   withTagline?: boolean;
+  fluid?: boolean;
+  className?: string;
 }) {
-  const src = withTagline
-    ? onDark
-      ? "/brand/logo-horizontal-on-dark.webp"
-      : "/brand/logo-horizontal.webp"
-    : onDark
-      ? "/brand/logo-nav-on-dark.webp"
-      : "/brand/logo-nav.webp";
-  const mark = onDark ? "/brand/logo-mark-on-dark.webp" : "/brand/logo-mark.webp";
+  const sizeClass = fluid
+    ? "h-auto w-full"
+    : withTagline
+      ? "h-11 w-auto lg:h-16"
+      : compact
+        ? "h-11 w-auto lg:h-12"
+        : "h-11 w-auto lg:h-12";
 
   return (
-    <span className="flex items-center">
-      <picture>
-        <source media="(min-width: 1024px)" srcSet={src} />
-        <img
-          src={mark}
-          alt="Baron Aerial Media"
-          width={192}
-          height={156}
-          decoding="async"
-          className={cn(
-            "w-auto",
-            withTagline ? "h-11 lg:h-16" : "h-11 lg:h-12",
-          )}
-        />
-      </picture>
+    <span className={cn("brand-mark inline-flex items-center", className)}>
+      <img
+        src="/brand/baron-aerial-logo-dark.svg"
+        alt="Baron Aerial Media"
+        width={LOGO_WIDTH}
+        height={LOGO_HEIGHT}
+        decoding="async"
+        className={cn("brand-logo brand-logo-dark", sizeClass)}
+      />
+      <img
+        src="/brand/baron-aerial-logo-light.svg"
+        alt=""
+        width={LOGO_WIDTH}
+        height={LOGO_HEIGHT}
+        decoding="async"
+        aria-hidden="true"
+        className={cn("brand-logo brand-logo-light", sizeClass)}
+      />
     </span>
   );
 }
